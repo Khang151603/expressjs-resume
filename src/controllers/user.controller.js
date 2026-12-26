@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const userService = require('../services/user.service');
+const { generateAccessToken, generateRefreshToken } = require('../utils/generateToken');
 
 module.exports = {
   findAll: async (_, res) => {
@@ -23,6 +24,13 @@ module.exports = {
     }
     try {
       const data = await userService.findOne(id);
+      if (!data) {
+        return res.status(400).json({
+          isSuccess: false,
+          msg: 'User not existed',
+          data: null
+        })
+      }
       return res.status(200).json({
         isSuccess: true,
         msg: 'Get User Successfully!',
@@ -58,10 +66,27 @@ module.exports = {
           data: null
         })
       }
+
+      const payload = {
+        id: user._id,
+        first_name: user.first_name,
+        last_name: user.last_name,
+        email: user.email,
+        country: user.country,
+        address: user.address,
+        state: user.state,
+        role: user.role,
+      }
+      const access_token = generateAccessToken(payload);
+      const refresh_token = generateRefreshToken(payload);
+
       return res.status(200).json({
         isSuccess: true,
         msg: 'Login Successfully!',
-        data: user
+        data: {
+          access_token,
+          refresh_token 
+        }
       })
     } catch (err) {
       return res.status(500).json({
